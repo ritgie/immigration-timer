@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Immigration Reminder</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #121212;
+            color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .card {
+            background-color: #1e1e1e;
+            padding: 24px;
+            border-radius: 16px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+        h1 { font-size: 1.4rem; margin-top: 0; color: #4da6ff; }
+        label { display: block; margin-bottom: 8px; color: #bbb; }
+        input[type="date"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #2a2a2a;
+            color: #fff;
+            box-sizing: border-box;
+            margin-bottom: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            margin-bottom: 12px;
+        }
+        button:hover { background-color: #0056b3; }
+        .btn-alarm { background-color: #28a745; }
+        .btn-alarm:hover { background-color: #1e7e34; }
+        .status {
+            background: #262626;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+            line-height: 1.6;
+        }
+        .highlight { color: #ffcc00; font-weight: bold; }
+        .danger { color: #ff5555; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>🇹🇭 Immigration Timer</h1>
+    <label for="startDate">Startdatum (Einreise / letzte Meldung):</label>
+    <input type="date" id="startDate">
+    <button onclick="saveDate()">Datum speichern & berechnen</button>
+
+    <div id="result" class="status" style="display:none;">
+        <div>⏳ Verbleibend bis Tag 30: <span id="daysLeft" class="highlight"></span></div>
+        <div>🔔 1. Erinnerung (Tag 24): <span id="rem1"></span></div>
+        <div>🚨 2. Erinnerung (Tag 28): <span id="rem2"></span></div>
+        <div>🛑 Stichtag (Tag 30): <span id="deadline"></span></div>
+        <br>
+        <button class="btn-alarm" onclick="downloadICS()">📅 Alarme in Samsung Kalender speichern</button>
+    </div>
+</div>
+
+<script>
+    const input = document.getElementById('startDate');
+
+    // Gespeichertes Datum beim Öffnen laden
+    window.onload = () => {
+        const saved = localStorage.getItem('immiStartDate');
+        if (saved) {
+            input.value = saved;
+            calculate();
+        }
+    };
+
+    function saveDate() {
+        if (!input.value) return alert("Bitte zuerst ein Datum auswählen!");
+        localStorage.setItem('immiStartDate', input.value);
+        calculate();
+    }
+
+    function addDays(dateStr, days) {
+        const d = new Date(dateStr + "T09:00:00");
+        d.setDate(d.getDate() + days);
+        return d;
+    }
+
+    function formatDE(dateObj) {
+        return dateObj.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function calculate() {
+        const start = input.value;
+        if (!start) return;
+
+        const rem1Date = addDays(start, 24);
+        const rem2Date = addDays(start, 28);
+        const endDate  = addDays(start, 30);
+
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        const endZero = new Date(endDate);
+        endZero.setHours(0,0,0,0);
+
+        const diffDays = Math.round((endZero - today) / (1000 * 60 * 60 * 24));
+
+        document.getElementById('daysLeft').textContent = diffDays >= 0 ? `${diffDays} Tage` : `Überfällig (${Math.abs(diffDays)} Tage)`;
+        document.getElementById('daysLeft').className = diffDays <= 6 ? 'danger' : 'highlight';
+        document.getElementById('rem1').textContent = formatDE(rem1Date);
+        document.getElementById('rem2').textContent = formatDE(rem2Date);
+        document.getElementById('deadline').textContent = formatDE(endDate);
+        document.getElementById('result').style.display = 'block';
+    }
+
+    function toICSDate(dateObj) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${dateObj.getFullYear()}${pad(dateObj.getMonth()+1)}${pad(dateObj.getDate())}T090000`;
+    }
+
+    function downloadICS() {
+        const start = input.value;
+        const r1 = addDays(start, 24);
+        const r2 = addDays(start, 28);
+
+        const icsContent = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//Immigration Timer//DE",
+            "BEGIN:VEVENT",
+            `DTSTART:${toICSDate(r1)}`,
+            `DTEND:${toICSDate(r1)}`,
+            "SUMMARY:Immigration Meldung (Noch 6 Tage Zeit!)",
+            "DESCRIPTION:Tag 24 erreicht - noch 6 Tage Zeit fuer die Meldung.",
+            "BEGIN:VALARM",
+            "TRIGGER:-PT0M",
+            "ACTION:DISPLAY",
+            "DESCRIPTION:Immigration Erinnerung",
+            "END:VALARM",
+            "END:VEVENT",
+            "BEGIN:VEVENT",
+            `DTSTART:${toICSDate(r2)}`,
+            `DTEND:${toICSDate(r2)}`,
+            "SUMMARY:DRINGEND: Immigration Meldung (Noch 2 Tage!)",
+            "DESCRIPTION:Tag 28 erreicht - nur noch 2 Tage bis zum Ablauf!",
+            "BEGIN:VALARM",
+            "TRIGGER:-PT0M",
+            "ACTION:DISPLAY",
+            "DESCRIPTION:Immigration Letzte Warnung",
+            "END:VALARM",
+            "END:VEVENT",
+            "END:VCALENDAR"
+        ].join("\r\n");
+
+        const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'immigration-erinnerung.ics';
+        link.click();
+    }
+</script>
+
+</body>
+</html>
