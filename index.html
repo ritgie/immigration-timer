@@ -22,7 +22,27 @@
             width: 100%;
             box-shadow: 0 4px 12px rgba(0,0,0,0.4);
         }
-        h1 { font-size: 1.4rem; margin-top: 0; color: #4da6ff; }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 10px;
+        }
+        h1 { font-size: 1.3rem; margin: 0; color: #4da6ff; }
+        .lang-btn {
+            width: auto;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            background-color: #333;
+            border: 1px solid #555;
+            border-radius: 20px;
+            color: #fff;
+            cursor: pointer;
+            margin: 0;
+            white-space: nowrap;
+        }
+        .lang-btn:hover { background-color: #444; }
         label { display: block; margin-bottom: 8px; color: #bbb; }
         input[type="date"] {
             width: 100%;
@@ -35,7 +55,7 @@
             box-sizing: border-box;
             margin-bottom: 16px;
         }
-        button {
+        button.action-btn {
             width: 100%;
             padding: 14px;
             font-size: 1rem;
@@ -47,17 +67,17 @@
             cursor: pointer;
             margin-bottom: 12px;
         }
-        button:hover { background-color: #0056b3; }
-        .btn-alarm1 { background-color: #28a745; }
-        .btn-alarm1:hover { background-color: #1e7e34; }
-        .btn-alarm2 { background-color: #d9534f; }
-        .btn-alarm2:hover { background-color: #b52b27; }
+        button.action-btn:hover { background-color: #0056b3; }
+        .btn-alarm1 { background-color: #28a745 !important; }
+        .btn-alarm1:hover { background-color: #1e7e34 !important; }
+        .btn-alarm2 { background-color: #d9534f !important; }
+        .btn-alarm2:hover { background-color: #b52b27 !important; }
         .status {
             background: #262626;
             padding: 16px;
             border-radius: 8px;
             margin-top: 16px;
-            line-height: 1.6;
+            line-height: 1.7;
         }
         .highlight { color: #ffcc00; font-weight: bold; }
         .danger { color: #ff5555; font-weight: bold; }
@@ -66,26 +86,76 @@
 <body>
 
 <div class="card">
-    <h1>🇹🇭 90-Tage Immigration Timer</h1>
-    <label for="startDate">Startdatum (Einreise / letzte Meldung):</label>
+    <div class="header-row">
+        <h1 id="title">🇹🇭 90-Tage Immigration</h1>
+        <button class="lang-btn" onclick="toggleLang()" id="langToggle">🇹🇭 ไทย</button>
+    </div>
+
+    <label for="startDate" id="lblDate">Startdatum (Einreise / letzte Meldung):</label>
     <input type="date" id="startDate">
-    <button onclick="saveDate()">Datum speichern & berechnen</button>
+    <button class="action-btn" onclick="saveDate()" id="btnSave">Datum speichern & berechnen</button>
 
     <div id="result" class="status" style="display:none;">
-        <div>⏳ Verbleibend bis Stichtag: <span id="daysLeft" class="highlight"></span></div>
-        <div>🔔 1. Erinnerung (6 Tage vorher): <span id="rem1"></span></div>
-        <div>🚨 2. Erinnerung (2 Tage vorher): <span id="rem2"></span></div>
-        <div>🛑 Stichtag (90. Tag): <span id="deadline"></span></div>
+        <div>⏳ <span id="lblLeft">Verbleibend bis Stichtag</span>: <span id="daysLeft" class="highlight"></span></div>
+        <div>🔔 <span id="lblRem1">1. Erinnerung (6 Tage vorher)</span>: <span id="rem1"></span></div>
+        <div>🚨 <span id="lblRem2">2. Erinnerung (2 Tage vorher)</span>: <span id="rem2"></span></div>
+        <div>🛑 <span id="lblEnd">Stichtag (90. Tag)</span>: <span id="deadline"></span></div>
         <br>
-        <button class="btn-alarm1" onclick="downloadSingleICS(83, true)">📅 1. Alarm speichern (6 Tage vorher)</button>
-        <button class="btn-alarm2" onclick="downloadSingleICS(87, false)">🚨 2. Alarm speichern (2 Tage vorher)</button>
+        <button class="action-btn btn-alarm1" onclick="downloadSingleICS(83, true)" id="btnAlarm1">📅 1. Alarm speichern (6 Tage vorher)</button>
+        <button class="action-btn btn-alarm2" onclick="downloadSingleICS(87, false)" id="btnAlarm2">🚨 2. Alarm speichern (2 Tage vorher)</button>
     </div>
 </div>
 
 <script>
     const input = document.getElementById('startDate');
 
+    const texts = {
+        de: {
+            title: "🇹🇭 90-Tage Immigration",
+            toggle: "🇹🇭 ไทย",
+            lblDate: "Startdatum (Einreise / letzte Meldung):",
+            btnSave: "Datum speichern & berechnen",
+            lblLeft: "Verbleibend bis Stichtag",
+            lblRem1: "1. Erinnerung (6 Tage vorher)",
+            lblRem2: "2. Erinnerung (2 Tage vorher)",
+            lblEnd: "Stichtag (90. Tag)",
+            btnAlarm1: "📅 1. Alarm speichern (6 Tage vorher)",
+            btnAlarm2: "🚨 2. Alarm speichern (2 Tage vorher)",
+            alertEmpty: "Bitte zuerst ein Datum auswählen!",
+            daysUnit: "Tage",
+            overdue: (d) => `Überfällig (${d} Tage)`,
+            locale: "de-DE",
+            icsSum1: "90-Tage Immigration Meldung (Noch 6 Tage Zeit!)",
+            icsDesc1: "Noch 6 Tage bis zum Stichtag der 90-Tage-Meldung.",
+            icsSum2: "DRINGEND: 90-Tage Immigration Meldung (Noch 2 Tage!)",
+            icsDesc2: "Nur noch 2 Tage bis zum Ablauf der 90-Tage-Frist!"
+        },
+        th: {
+            title: "🇹🇭 แจ้งรายงานตัว 90 วัน",
+            toggle: "🇩🇪 DE",
+            lblDate: "วันที่เริ่มต้น (วันเข้าประเทศ / รายงานตัวล่าสุด):",
+            btnSave: "บันทึกวันที่และคำนวณ",
+            lblLeft: "เหลือเวลาอีก",
+            lblRem1: "แจ้งเตือนครั้งที่ 1 (ล่วงหน้า 6 วัน)",
+            lblRem2: "แจ้งเตือนครั้งที่ 2 (ล่วงหน้า 2 วัน)",
+            lblEnd: "วันครบกำหนด (วันที่ 90)",
+            btnAlarm1: "📅 บันทึกเตือนครั้งที่ 1 (ล่วงหน้า 6 วัน)",
+            btnAlarm2: "🚨 บันทึกเตือนครั้งที่ 2 (ล่วงหน้า 2 วัน)",
+            alertEmpty: "กรุณาเลือกวันที่ก่อน!",
+            daysUnit: "วัน",
+            overdue: (d) => `เกินกำหนด (${d} วัน)`,
+            locale: "th-TH",
+            icsSum1: "แจ้งรายงานตัว 90 วัน ตม. (เหลือเวลาอีก 6 วัน)",
+            icsDesc1: "อีก 6 วันจะครบกำหนดรายงานตัว 90 วัน",
+            icsSum2: "ด่วน! แจ้งรายงานตัว 90 วัน ตม. (เหลือเวลาอีก 2 วัน)",
+            icsDesc2: "เหลือเวลาอีกเพียง 2 วันก่อนครบกำหนดรายงานตัว 90 วัน!"
+        }
+    };
+
+    let currentLang = localStorage.getItem('immiLang') || (navigator.language.startsWith('th') ? 'th' : 'de');
+
     window.onload = () => {
+        applyLanguage();
         const saved = localStorage.getItem('immiStartDate');
         if (saved) {
             input.value = saved;
@@ -93,8 +163,29 @@
         }
     };
 
+    function toggleLang() {
+        currentLang = currentLang === 'de' ? 'th' : 'de';
+        localStorage.setItem('immiLang', currentLang);
+        applyLanguage();
+        if (input.value) calculate();
+    }
+
+    function applyLanguage() {
+        const t = texts[currentLang];
+        document.getElementById('title').textContent = t.title;
+        document.getElementById('langToggle').textContent = t.toggle;
+        document.getElementById('lblDate').textContent = t.lblDate;
+        document.getElementById('btnSave').textContent = t.btnSave;
+        document.getElementById('lblLeft').textContent = t.lblLeft;
+        document.getElementById('lblRem1').textContent = t.lblRem1;
+        document.getElementById('lblRem2').textContent = t.lblRem2;
+        document.getElementById('lblEnd').textContent = t.lblEnd;
+        document.getElementById('btnAlarm1').textContent = t.btnAlarm1;
+        document.getElementById('btnAlarm2').textContent = t.btnAlarm2;
+    }
+
     function saveDate() {
-        if (!input.value) return alert("Bitte zuerst ein Datum auswählen!");
+        if (!input.value) return alert(texts[currentLang].alertEmpty);
         localStorage.setItem('immiStartDate', input.value);
         calculate();
     }
@@ -105,14 +196,15 @@
         return d;
     }
 
-    function formatDE(dateObj) {
-        return dateObj.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+    function formatDate(dateObj) {
+        return dateObj.toLocaleDateString(texts[currentLang].locale, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
     }
 
     function calculate() {
         const start = input.value;
         if (!start) return;
 
+        const t = texts[currentLang];
         const rem1Date = addDays(start, 83);
         const rem2Date = addDays(start, 87);
         const endDate  = addDays(start, 89);
@@ -124,11 +216,11 @@
 
         const diffDays = Math.round((endZero - today) / (1000 * 60 * 60 * 24));
 
-        document.getElementById('daysLeft').textContent = diffDays >= 0 ? `${diffDays} Tage` : `Überfällig (${Math.abs(diffDays)} Tage)`;
+        document.getElementById('daysLeft').textContent = diffDays >= 0 ? `${diffDays} ${t.daysUnit}` : t.overdue(Math.abs(diffDays));
         document.getElementById('daysLeft').className = diffDays <= 6 ? 'danger' : 'highlight';
-        document.getElementById('rem1').textContent = formatDE(rem1Date);
-        document.getElementById('rem2').textContent = formatDE(rem2Date);
-        document.getElementById('deadline').textContent = formatDE(endDate);
+        document.getElementById('rem1').textContent = formatDate(rem1Date);
+        document.getElementById('rem2').textContent = formatDate(rem2Date);
+        document.getElementById('deadline').textContent = formatDate(endDate);
         document.getElementById('result').style.display = 'block';
     }
 
@@ -140,18 +232,15 @@
     function downloadSingleICS(daysOffset, isFirst) {
         const start = input.value;
         const targetDate = addDays(start, daysOffset);
+        const t = texts[currentLang];
 
-        const summary = isFirst
-            ? "90-Tage Immigration Meldung (Noch 6 Tage Zeit!)"
-            : "DRINGEND: 90-Tage Immigration Meldung (Noch 2 Tage!)";
-        const desc = isFirst
-            ? "Noch 6 Tage bis zum Stichtag der 90-Tage-Meldung."
-            : "Nur noch 2 Tage bis zum Ablauf der 90-Tage-Frist!";
+        const summary = isFirst ? t.icsSum1 : t.icsSum2;
+        const desc = isFirst ? t.icsDesc1 : t.icsDesc2;
 
         const icsContent = [
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
-            "PRODID:-//Immigration Timer//DE",
+            "PRODID:-//Immigration Timer//DE-TH",
             "BEGIN:VEVENT",
             `DTSTART:${toICSDate(targetDate)}`,
             `DTEND:${toICSDate(targetDate)}`,
@@ -160,7 +249,7 @@
             "BEGIN:VALARM",
             "TRIGGER:-PT0M",
             "ACTION:DISPLAY",
-            "DESCRIPTION:Immigration Erinnerung",
+            `DESCRIPTION:${summary}`,
             "END:VALARM",
             "END:VEVENT",
             "END:VCALENDAR"
