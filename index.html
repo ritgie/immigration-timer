@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Immigration Reminder</title>
+    <title>90-Tage Immigration Reminder</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -48,8 +48,10 @@
             margin-bottom: 12px;
         }
         button:hover { background-color: #0056b3; }
-        .btn-alarm { background-color: #28a745; }
-        .btn-alarm:hover { background-color: #1e7e34; }
+        .btn-alarm1 { background-color: #28a745; }
+        .btn-alarm1:hover { background-color: #1e7e34; }
+        .btn-alarm2 { background-color: #d9534f; }
+        .btn-alarm2:hover { background-color: #b52b27; }
         .status {
             background: #262626;
             padding: 16px;
@@ -64,25 +66,25 @@
 <body>
 
 <div class="card">
-    <h1>🇹🇭 Immigration Timer</h1>
+    <h1>🇹🇭 90-Tage Immigration Timer</h1>
     <label for="startDate">Startdatum (Einreise / letzte Meldung):</label>
     <input type="date" id="startDate">
     <button onclick="saveDate()">Datum speichern & berechnen</button>
 
     <div id="result" class="status" style="display:none;">
-        <div>⏳ Verbleibend bis Tag 30: <span id="daysLeft" class="highlight"></span></div>
-        <div>🔔 1. Erinnerung (Tag 24): <span id="rem1"></span></div>
-        <div>🚨 2. Erinnerung (Tag 28): <span id="rem2"></span></div>
-        <div>🛑 Stichtag (Tag 30): <span id="deadline"></span></div>
+        <div>⏳ Verbleibend bis Stichtag: <span id="daysLeft" class="highlight"></span></div>
+        <div>🔔 1. Erinnerung (6 Tage vorher): <span id="rem1"></span></div>
+        <div>🚨 2. Erinnerung (2 Tage vorher): <span id="rem2"></span></div>
+        <div>🛑 Stichtag (90. Tag): <span id="deadline"></span></div>
         <br>
-        <button class="btn-alarm" onclick="downloadICS()">📅 Alarme in Samsung Kalender speichern</button>
+        <button class="btn-alarm1" onclick="downloadSingleICS(83, true)">📅 1. Alarm speichern (6 Tage vorher)</button>
+        <button class="btn-alarm2" onclick="downloadSingleICS(87, false)">🚨 2. Alarm speichern (2 Tage vorher)</button>
     </div>
 </div>
 
 <script>
     const input = document.getElementById('startDate');
 
-    // Gespeichertes Datum beim Öffnen laden
     window.onload = () => {
         const saved = localStorage.getItem('immiStartDate');
         if (saved) {
@@ -111,9 +113,9 @@
         const start = input.value;
         if (!start) return;
 
-        const rem1Date = addDays(start, 24);
-        const rem2Date = addDays(start, 28);
-        const endDate  = addDays(start, 30);
+        const rem1Date = addDays(start, 83);
+        const rem2Date = addDays(start, 87);
+        const endDate  = addDays(start, 89);
 
         const today = new Date();
         today.setHours(0,0,0,0);
@@ -135,35 +137,30 @@
         return `${dateObj.getFullYear()}${pad(dateObj.getMonth()+1)}${pad(dateObj.getDate())}T090000`;
     }
 
-    function downloadICS() {
+    function downloadSingleICS(daysOffset, isFirst) {
         const start = input.value;
-        const r1 = addDays(start, 24);
-        const r2 = addDays(start, 28);
+        const targetDate = addDays(start, daysOffset);
+
+        const summary = isFirst
+            ? "90-Tage Immigration Meldung (Noch 6 Tage Zeit!)"
+            : "DRINGEND: 90-Tage Immigration Meldung (Noch 2 Tage!)";
+        const desc = isFirst
+            ? "Noch 6 Tage bis zum Stichtag der 90-Tage-Meldung."
+            : "Nur noch 2 Tage bis zum Ablauf der 90-Tage-Frist!";
 
         const icsContent = [
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
             "PRODID:-//Immigration Timer//DE",
             "BEGIN:VEVENT",
-            `DTSTART:${toICSDate(r1)}`,
-            `DTEND:${toICSDate(r1)}`,
-            "SUMMARY:Immigration Meldung (Noch 6 Tage Zeit!)",
-            "DESCRIPTION:Tag 24 erreicht - noch 6 Tage Zeit fuer die Meldung.",
+            `DTSTART:${toICSDate(targetDate)}`,
+            `DTEND:${toICSDate(targetDate)}`,
+            `SUMMARY:${summary}`,
+            `DESCRIPTION:${desc}`,
             "BEGIN:VALARM",
             "TRIGGER:-PT0M",
             "ACTION:DISPLAY",
             "DESCRIPTION:Immigration Erinnerung",
-            "END:VALARM",
-            "END:VEVENT",
-            "BEGIN:VEVENT",
-            `DTSTART:${toICSDate(r2)}`,
-            `DTEND:${toICSDate(r2)}`,
-            "SUMMARY:DRINGEND: Immigration Meldung (Noch 2 Tage!)",
-            "DESCRIPTION:Tag 28 erreicht - nur noch 2 Tage bis zum Ablauf!",
-            "BEGIN:VALARM",
-            "TRIGGER:-PT0M",
-            "ACTION:DISPLAY",
-            "DESCRIPTION:Immigration Letzte Warnung",
             "END:VALARM",
             "END:VEVENT",
             "END:VCALENDAR"
@@ -172,7 +169,7 @@
         const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = 'immigration-erinnerung.ics';
+        link.download = isFirst ? 'immigration-erinnerung-1.ics' : 'immigration-erinnerung-2.ics';
         link.click();
     }
 </script>
